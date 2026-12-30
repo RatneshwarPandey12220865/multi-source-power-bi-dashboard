@@ -1,0 +1,92 @@
+/// List of quality checks shown on the Data quality page
+table 'Quality Checks'
+
+	measure 'Duplicate Key Rows' = SUM('Load Audit'[Duplicate Keys]) + 0
+		formatString: #,0
+
+	measure 'Blank Key Rows' = SUM('Load Audit'[Blank Keys]) + 0
+		formatString: #,0
+
+	measure 'Delivered Without Date' = COUNTROWS(FILTER(Orders, Orders[Order Status] = "delivered" && ISBLANK(Orders[Delivered Date]))) + 0
+		formatString: #,0
+
+	measure 'Products Without Category' = CALCULATE(COUNTROWS(Products), Products[Category Status] = "Missing") + 0
+		formatString: #,0
+
+	measure 'Products Without Translation' = CALCULATE(COUNTROWS(Products), Products[Category Status] = "No translation") + 0
+		formatString: #,0
+
+	measure 'Orders Without Items' = COUNTROWS(FILTER(Orders, ISBLANK(CALCULATE(COUNTROWS('Order Items'))))) + 0
+		formatString: #,0
+
+	measure 'Orders Without Payment' = COUNTROWS(FILTER(Orders, ISBLANK(CALCULATE(COUNTROWS(Payments))))) + 0
+		formatString: #,0
+
+	measure 'Items Without Product' = COUNTROWS(FILTER('Order Items', ISBLANK(RELATED(Products[product_id])))) + 0
+		formatString: #,0
+
+	/// Orders that have both items and payments, but the totals differ
+	measure 'Mismatched Orders' =
+			COUNTROWS(
+			    FILTER(
+			        ADDCOLUMNS(Orders, "Owed", [Order Value], "Paid", [Payments Received]),
+			        NOT ISBLANK([Owed]) && NOT ISBLANK([Paid]) && ABS([Paid] - [Owed]) > 0.05
+			    )
+			) + 0
+		formatString: #,0
+
+	/// Result of the check on the current row
+	measure 'Issues Found' =
+			IF(HASONEVALUE('Quality Checks'[ID]), SWITCH(
+			    MAX('Quality Checks'[ID]),
+			    1, [Duplicate Key Rows], 2, [Blank Key Rows], 3, [Delivered Without Date], 4, [Products Without Category],
+			    5, [Products Without Translation], 6, [Orders Without Items], 7, [Orders Without Payment],
+			    8, [Items Without Product], 9, [Mismatched Orders]
+			))
+		formatString: #,0
+
+	/// Pass when no issues were found
+	measure 'Check Status' = IF(NOT ISBLANK([Issues Found]), IF([Issues Found] = 0, "Pass", "Review"))
+
+	/// How many checks found something
+	measure 'Checks To Review' = COUNTROWS(FILTER(VALUES('Quality Checks'[ID]), [Issues Found] > 0)) + 0
+		formatString: #,0
+
+	/// Payments less items and freight
+	measure 'Payment Difference' = [Payments Received] - [Order Value]
+		formatString: "R$" #,0.00
+
+	column ID
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: ID
+
+	column Type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Type
+
+	column Check
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Check
+		sortByColumn: ID
+
+	partition 'Quality Checks' = m
+		mode: import
+		source =
+				let
+				    Checks = #table(type table [ID = Int64.Type, Type = text, Check = text], {
+				        {1, "Duplicate", "Duplicate keys in any source"},
+				        {2, "Missing", "Blank keys in any source"},
+				        {3, "Missing", "Delivered orders with no delivery date"},
+				        {4, "Missing", "Products with no category"},
+				        {5, "Missing", "Products whose category has no English name"},
+				        {6, "Missing", "Orders with no items"},
+				        {7, "Missing", "Orders with no payment"},
+				        {8, "Missing", "Order items whose product is not in the product file"},
+				        {9, "Mismatch", "Orders where payments differ from items plus freight by more than R$ 0.05"}
+				    })
+				in
+				    Checks
+

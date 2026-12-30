@@ -1,0 +1,42 @@
+/// One row per customer record. Sources: PostgreSQL, with state names from Excel
+table Customers
+
+	column customer_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column City
+		dataType: string
+		summarizeBy: none
+		sourceColumn: City
+
+	column 'State Code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: State Code
+
+	column State
+		dataType: string
+		summarizeBy: none
+		sourceColumn: State
+
+	column Region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Region
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Unique = Table.Distinct(#"Raw Customers", {"customer_id"}),
+				    Keep = Table.SelectColumns(Unique, {"customer_id","customer_city","customer_state"}),
+				    Join = Table.NestedJoin(Keep, {"customer_state"}, #"Raw States", {"State Code"}, "S", JoinKind.LeftOuter),
+				    Expand = Table.ExpandTableColumn(Join, "S", {"State","Region"}),
+				    Names = Table.RenameColumns(Expand, {{"customer_city", "City"}, {"customer_state", "State Code"}}),
+				    Types = Table.TransformColumnTypes(Names, {{"customer_id", type text}, {"City", type text}, {"State Code", type text}, {"State", type text}, {"Region", type text}})
+				in
+				    Types
+

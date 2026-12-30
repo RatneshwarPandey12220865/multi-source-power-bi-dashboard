@@ -1,0 +1,71 @@
+/// One row per item in an order. Source: PostgreSQL
+table 'Order Items'
+
+	/// Item prices, without freight
+	measure Revenue = SUM('Order Items'[price])
+		formatString: "R$" #,0.00
+
+	/// Freight charged
+	measure Freight = SUM('Order Items'[freight_value])
+		formatString: "R$" #,0.00
+
+	/// Item prices plus freight
+	measure 'Order Value' = [Revenue] + [Freight]
+		formatString: "R$" #,0.00
+
+	/// Revenue per order that has items
+	measure 'Average Order Value' = DIVIDE([Revenue], DISTINCTCOUNT('Order Items'[order_id]))
+		formatString: "R$" #,0.00
+
+	/// Month-on-month revenue growth
+	measure 'Revenue MoM %' =
+			VAR Prev = CALCULATE([Revenue], DATEADD('Date'[Date], -1, MONTH))
+			RETURN IF(DISTINCTCOUNT('Date'[Month Key]) = 1 && NOT ISBLANK([Revenue]), DIVIDE([Revenue] - Prev, Prev))
+		formatString: 0.0%
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_item_id
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_item_id
+
+	column product_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column seller_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column price
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: price
+
+	column freight_value
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: freight_value
+
+	partition 'Order Items' = m
+		mode: import
+		source =
+				let
+				    Unique = Table.Distinct(#"Raw Order Items", {"order_id","order_item_id"}),
+				    Keep = Table.SelectColumns(Unique, {"order_id","order_item_id","product_id","seller_id","price","freight_value"}),
+				    Types = Table.TransformColumnTypes(Keep, {{"order_id", type text}, {"order_item_id", Int64.Type}, {"product_id", type text}, {"seller_id", type text}, {"price", Currency.Type}, {"freight_value", Currency.Type}}, "en-US")
+				in
+				    Types
+

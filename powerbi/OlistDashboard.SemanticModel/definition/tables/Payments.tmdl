@@ -1,0 +1,46 @@
+/// One row per payment. Source: CSV
+table Payments
+
+	/// Total payments
+	measure 'Payments Received' = SUM(Payments[payment_value])
+		formatString: "R$" #,0.00
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column payment_sequential
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_sequential
+
+	column 'Payment Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Payment Type
+
+	column payment_installments
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_installments
+
+	column payment_value
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: payment_value
+
+	partition Payments = m
+		mode: import
+		source =
+				let
+				    Unique = Table.Distinct(#"Raw Payments", {"order_id","payment_sequential"}),
+				    Types = Table.TransformColumnTypes(Unique, {{"order_id", type text}, {"payment_sequential", Int64.Type}, {"payment_type", type text}, {"payment_installments", Int64.Type}, {"payment_value", Currency.Type}}, "en-US"),
+				    Names = Table.RenameColumns(Types, {{"payment_type", "Payment Type"}})
+				in
+				    Names
+

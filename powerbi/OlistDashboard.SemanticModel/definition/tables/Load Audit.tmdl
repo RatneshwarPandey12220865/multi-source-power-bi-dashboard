@@ -1,0 +1,58 @@
+/// Row, duplicate and blank-key counts for each source table
+table 'Load Audit'
+
+	column 'Table Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Table Name
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source
+
+	column 'Rows Read'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: Rows Read
+
+	column 'Duplicate Keys'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: Duplicate Keys
+
+	column 'Blank Keys'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: Blank Keys
+
+	partition 'Load Audit' = m
+		mode: import
+		source =
+				let
+				    // Counts are taken on the raw data, before duplicates are removed
+				    Check = (name as text, source as text, data as table, keys as list) as record =>
+				        let
+				            Keys = Table.Buffer(Table.SelectColumns(data, keys)),
+				            Total = Table.RowCount(Keys),
+				            Distinct = Table.RowCount(Table.Distinct(Keys)),
+				            Blank = Table.RowCount(Table.SelectRows(Keys, each List.AnyTrue(List.Transform(Record.FieldValues(_), each _ = null or _ = ""))))
+				        in
+				            [Table Name = name, Source = source, Rows Read = Total, Duplicate Keys = Total - Distinct, Blank Keys = Blank],
+				    Rows = {
+				        Check("Orders", "PostgreSQL", #"Raw Orders", {"order_id"}),
+				        Check("Order Items", "PostgreSQL", #"Raw Order Items", {"order_id","order_item_id"}),
+				        Check("Customers", "PostgreSQL", #"Raw Customers", {"customer_id"}),
+				        Check("Payments", "CSV", #"Raw Payments", {"order_id","payment_sequential"}),
+				        Check("Products", "CSV", #"Raw Products", {"product_id"}),
+				        Check("Sellers", "Excel", #"Raw Sellers", {"seller_id"}),
+				        Check("Categories", "Excel", #"Raw Categories", {"product_category_name"}),
+				        Check("States", "Excel", #"Raw States", {"State Code"})
+				    },
+				    Result = Table.FromRecords(Rows, type table [Table Name = text, Source = text, Rows Read = Int64.Type, Duplicate Keys = Int64.Type, Blank Keys = Int64.Type])
+				in
+				    Result
+

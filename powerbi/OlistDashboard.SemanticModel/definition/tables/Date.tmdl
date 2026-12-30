@@ -1,0 +1,40 @@
+/// One row per day, 2016 to 2018
+table Date
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Month Key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Month Key
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Key'
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Days = List.Dates(#date(2016, 1, 1), 1096, #duration(1, 0, 0, 0)),
+				    Dates = Table.FromList(Days, Splitter.SplitByNothing(), type table [Date = date]),
+				    AddYear = Table.AddColumn(Dates, "Year", each Date.Year([Date]), Int64.Type),
+				    AddKey = Table.AddColumn(AddYear, "Month Key", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    AddMonth = Table.AddColumn(AddKey, "Month", each Date.ToText([Date], [Format="yyyy MMM", Culture="en-US"]), type text)
+				in
+				    AddMonth
+

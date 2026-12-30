@@ -1,0 +1,64 @@
+expression ProjectFolder = "C:\Users\pande\Desktop\a\Project\PowerBI\3-multi-source-dashboard\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression PgServer = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression PgDatabase = "olist" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression 'Raw Orders' =
+		let
+		    Source = PostgreSQL.Database(PgServer, PgDatabase, [CreateNavigationProperties=false]),
+		    Data = Source{[Schema="olist",Item="orders"]}[Data]
+		in
+		    Data
+
+expression 'Raw Order Items' =
+		let
+		    Source = PostgreSQL.Database(PgServer, PgDatabase, [CreateNavigationProperties=false]),
+		    Data = Source{[Schema="olist",Item="order_items"]}[Data]
+		in
+		    Data
+
+expression 'Raw Customers' =
+		let
+		    Source = PostgreSQL.Database(PgServer, PgDatabase, [CreateNavigationProperties=false]),
+		    Data = Source{[Schema="olist",Item="customers"]}[Data]
+		in
+		    Data
+
+expression 'Raw Payments' =
+		let
+		    File = Csv.Document(File.Contents(ProjectFolder & "data\csv\olist_order_payments_dataset.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+		    Headers = Table.PromoteHeaders(File, [PromoteAllScalars=true]),
+		    Nulls = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers))
+		in
+		    Nulls
+
+expression 'Raw Products' =
+		let
+		    File = Csv.Document(File.Contents(ProjectFolder & "data\csv\olist_products_dataset.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+		    Headers = Table.PromoteHeaders(File, [PromoteAllScalars=true]),
+		    Nulls = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, Table.ColumnNames(Headers))
+		in
+		    Nulls
+
+expression 'Raw Sellers' =
+		let
+		    Book = Excel.Workbook(File.Contents(ProjectFolder & "data\excel\Reference_Data.xlsx"), null, true),
+		    Data = Table.PromoteHeaders(Book{[Item="Sellers",Kind="Sheet"]}[Data], [PromoteAllScalars=true])
+		in
+		    Data
+
+expression 'Raw Categories' =
+		let
+		    Book = Excel.Workbook(File.Contents(ProjectFolder & "data\excel\Reference_Data.xlsx"), null, true),
+		    Data = Table.PromoteHeaders(Book{[Item="Categories",Kind="Sheet"]}[Data], [PromoteAllScalars=true])
+		in
+		    Data
+
+expression 'Raw States' =
+		let
+		    Book = Excel.Workbook(File.Contents(ProjectFolder & "data\excel\Reference_Data.xlsx"), null, true),
+		    Data = Table.PromoteHeaders(Book{[Item="States",Kind="Sheet"]}[Data], [PromoteAllScalars=true])
+		in
+		    Data
+

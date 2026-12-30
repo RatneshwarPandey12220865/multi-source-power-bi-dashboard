@@ -1,0 +1,24 @@
+relationship b07408df-549b-5cd3-8122-b109e1c3b96a
+	fromColumn: 'Order Items'.order_id
+	toColumn: Orders.order_id
+
+relationship 136b25da-398e-5d0d-a7e0-861e221a26d3
+	fromColumn: Payments.order_id
+	toColumn: Orders.order_id
+
+relationship 5f0053b5-691f-574b-a3af-71a8fb6c0175
+	fromColumn: Orders.customer_id
+	toColumn: Customers.customer_id
+
+relationship 050b902b-a055-5fbe-ad6d-f5c219677e78
+	fromColumn: Orders.'Purchase Date'
+	toColumn: Date.Date
+
+relationship 839b0ea8-7cda-5708-ac90-b0e7492169c3
+	fromColumn: 'Order Items'.product_id
+	toColumn: Products.product_id
+
+relationship 319b754c-b8a6-548e-8dff-d92b493fd436
+	fromColumn: 'Order Items'.seller_id
+	toColumn: Sellers.seller_id
+

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "tableAudit",
+  "position": {
+    "x": 800,
+    "y": 195,
+    "z": 6000,
+    "width": 460,
+    "height": 515,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Load Audit"
+                    }
+                  },
+                  "Property": "Table Name"
+                }
+              },
+              "queryRef": "Load Audit.Table Name",
+              "nativeQueryRef": "Table Name"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Load Audit"
+                    }
+                  },
+                  "Property": "Source"
+                }
+              },
+              "queryRef": "Load Audit.Source",
+              "nativeQueryRef": "Source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Load Audit"
+                    }
+                  },
+                  "Property": "Rows Read"
+                }
+              },
+              "queryRef": "Load Audit.Rows Read",
+              "nativeQueryRef": "Rows Read"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Load Audit"
+                    }
+                  },
+                  "Property": "Duplicate Keys"
+                }
+              },
+              "queryRef": "Load Audit.Duplicate Keys",
+              "nativeQueryRef": "Duplicate Keys"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Load Audit"
+                    }
+                  },
+                  "Property": "Blank Keys"
+                }
+              },
+              "queryRef": "Load Audit.Blank Keys",
+              "nativeQueryRef": "Blank Keys"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Rows read from each source'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

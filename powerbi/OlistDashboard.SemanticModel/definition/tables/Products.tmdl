@@ -1,0 +1,40 @@
+/// One row per product. Sources: CSV, with English names from Excel
+table Products
+
+	column product_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Source Category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Source Category
+
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Category
+
+	column 'Category Status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Category Status
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Unique = Table.Distinct(#"Raw Products", {"product_id"}),
+				    Keep = Table.SelectColumns(Unique, {"product_id","product_category_name"}),
+				    Join = Table.NestedJoin(Keep, {"product_category_name"}, #"Raw Categories", {"product_category_name"}, "C", JoinKind.LeftOuter),
+				    Expand = Table.ExpandTableColumn(Join, "C", {"product_category_name_english"}),
+				    Category = Table.AddColumn(Expand, "Category", each if [product_category_name] = null then "Unknown" else Text.Proper(Text.Replace([product_category_name_english] ?? [product_category_name], "_", " ")), type text),
+				    Status = Table.AddColumn(Category, "Category Status", each if [product_category_name] = null then "Missing" else if [product_category_name_english] = null then "No translation" else "OK", type text),
+				    Names = Table.RenameColumns(Status, {{"product_category_name", "Source Category"}}),
+				    Final = Table.SelectColumns(Names, {"product_id","Source Category","Category","Category Status"}),
+				    Types = Table.TransformColumnTypes(Final, {{"product_id", type text}, {"Source Category", type text}})
+				in
+				    Types
+

@@ -1,0 +1,30 @@
+/// One row per seller. Source: Excel
+table Sellers
+
+	column seller_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column 'Seller City'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Seller City
+
+	column 'Seller State'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Seller State
+
+	partition Sellers = m
+		mode: import
+		source =
+				let
+				    Unique = Table.Distinct(#"Raw Sellers", {"seller_id"}),
+				    Keep = Table.SelectColumns(Unique, {"seller_id","seller_city","seller_state"}),
+				    Names = Table.RenameColumns(Keep, {{"seller_city", "Seller City"}, {"seller_state", "Seller State"}}),
+				    Types = Table.TransformColumnTypes(Names, {{"seller_id", type text}, {"Seller City", type text}, {"Seller State", type text}})
+				in
+				    Types
+

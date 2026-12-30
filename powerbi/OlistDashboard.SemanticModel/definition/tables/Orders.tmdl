@@ -1,0 +1,65 @@
+/// One row per order. Source: PostgreSQL
+table Orders
+
+	/// All orders, any status
+	measure 'Orders Placed' = COUNTROWS(Orders)
+		formatString: #,0
+
+	/// Share of delivered orders that arrived after the estimated date
+	measure 'Late Delivery %' = AVERAGE(Orders[Is Late])
+		formatString: 0.0%
+
+	column order_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Order Status'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Order Status
+
+	column 'Purchase Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Purchase Date
+
+	column 'Delivered Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Delivered Date
+
+	column 'Estimated Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: Estimated Date
+
+	column 'Is Late'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Is Late
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Unique = Table.Distinct(#"Raw Orders", {"order_id"}),
+				    Keep = Table.SelectColumns(Unique, {"order_id","customer_id","order_status","order_purchase_timestamp","order_delivered_customer_date","order_estimated_delivery_date"}),
+				    Times = Table.TransformColumnTypes(Keep, {{"order_id", type text}, {"customer_id", type text}, {"order_status", type text}, {"order_purchase_timestamp", type datetime}, {"order_delivered_customer_date", type datetime}, {"order_estimated_delivery_date", type datetime}}, "en-US"),
+				    Dates = Table.TransformColumnTypes(Times, {{"order_purchase_timestamp", type date}, {"order_delivered_customer_date", type date}, {"order_estimated_delivery_date", type date}}),
+				    Names = Table.RenameColumns(Dates, {{"order_status", "Order Status"}, {"order_purchase_timestamp", "Purchase Date"}, {"order_delivered_customer_date", "Delivered Date"}, {"order_estimated_delivery_date", "Estimated Date"}}),
+				    Late = Table.AddColumn(Names, "Is Late", each if [Delivered Date] = null then null else if [Delivered Date] > [Estimated Date] then 1 else 0, Int64.Type)
+				in
+				    Late
+
